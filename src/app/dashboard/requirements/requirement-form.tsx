@@ -1,8 +1,16 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { TaxonomyTagField } from "@/app/dashboard/taxonomy-tag-field";
 import { saveRequirementAction } from "@/app/dashboard/requirements/actions";
+import {
+  BUDGET_TYPE_OPTIONS,
+  budgetAmountHelp,
+  budgetAmountLabel,
+  toBudgetType,
+  type BudgetType,
+} from "@/lib/budget";
 import { FormErrorBanner } from "@/components/form-error-banner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -92,6 +100,10 @@ export function RequirementForm({
   );
 
   const isDraft = !requirement || requirement.status === "draft";
+  const [budgetType, setBudgetType] = useState<BudgetType>(
+    toBudgetType(requirement?.budgetType)
+  );
+  const [budget, setBudget] = useState(requirement?.budget ?? "");
 
   return (
     <form action={formAction} className="space-y-8">
@@ -176,23 +188,76 @@ export function RequirementForm({
       </section>
 
       <section className="space-y-4">
+        <h3 className="text-sm font-medium text-slate-700">Budget</h3>
+
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium text-on-surface">
+            How should experts see the price?
+          </legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {BUDGET_TYPE_OPTIONS.map((option) => {
+              const id = `budgetType-${option.value}`;
+              return (
+                <label
+                  key={option.value}
+                  htmlFor={id}
+                  className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-card p-3 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary/5"
+                >
+                  <input
+                    type="radio"
+                    id={id}
+                    name="budgetType"
+                    value={option.value}
+                    checked={budgetType === option.value}
+                    onChange={() => setBudgetType(option.value)}
+                    className="mt-0.5 h-4 w-4 border-border text-primary focus:ring-primary"
+                  />
+                  <span>
+                    <span className="block font-medium text-on-surface">
+                      {option.label}
+                    </span>
+                    <span className="block text-xs text-muted">
+                      {option.description}
+                    </span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+          {state.fieldErrors?.budgetType && (
+            <p className="text-sm text-red-600">
+              {state.fieldErrors.budgetType[0]}
+            </p>
+          )}
+        </fieldset>
+
+        <div className="space-y-2 sm:max-w-sm">
+          <Label htmlFor="budget">
+            {budgetAmountLabel(budgetType)}
+            {budgetType === "fixed" ? " *" : ""}
+          </Label>
+          <Input
+            id="budget"
+            name="budget"
+            required={budgetType === "fixed"}
+            placeholder="e.g. 4000"
+            value={budget}
+            onChange={(e) => setBudget(e.target.value)}
+            aria-describedby="budget-help"
+          />
+          <p id="budget-help" className="text-xs text-muted">
+            {budgetAmountHelp(budgetType)}
+          </p>
+          {state.fieldErrors?.budget && (
+            <p className="text-sm text-red-600">{state.fieldErrors.budget[0]}</p>
+          )}
+        </div>
+      </section>
+
+      <section className="space-y-4">
         <h3 className="text-sm font-medium text-slate-700">Practical details</h3>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor="budget">Estimated budget</Label>
-            <Input
-              id="budget"
-              name="budget"
-              placeholder="e.g. £4,000, $6,000, or to discuss"
-              defaultValue={requirement?.budget ?? ""}
-            />
-            <p className="text-xs text-muted">
-              Include a currency if you have a figure in mind. This is a guide,
-              not a quote or a job post.
-            </p>
-          </div>
-
           <div className="space-y-2">
             <Label htmlFor="industry">Industry</Label>
             <Input

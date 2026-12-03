@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BUDGET_TYPES, DEFAULT_BUDGET_TYPE } from "@/lib/budget";
 import {
   MAX_TECHNOLOGIES,
   MAX_TOPIC_LENGTH,
@@ -11,7 +12,7 @@ import {
   normalizeFreeTextTags,
 } from "@/lib/taxonomy-map";
 
-export const requirementSchema = z.object({
+export const requirementBaseSchema = z.object({
   title: z
     .string()
     .min(5, "Title must be at least 5 characters")
@@ -25,7 +26,8 @@ export const requirementSchema = z.object({
     .trim()
     .min(2, "Company name is required")
     .max(100, "Company name must be 100 characters or fewer"),
-  budget: z.string().max(100).optional(),
+  budgetType: z.enum(BUDGET_TYPES).default(DEFAULT_BUDGET_TYPE),
+  budget: z.string().trim().max(100).optional(),
   location: z.string().max(100).optional(),
   remoteOk: z.coerce.boolean().default(false),
   industry: z.string().trim().max(80).optional(),
@@ -50,6 +52,18 @@ export const requirementSchema = z.object({
       normalizeFreeTextTags(values, MAX_TASK_SERVICES, MAX_SERVICE_TAG_LENGTH)
     ),
 });
+
+export const requirementSchema = requirementBaseSchema.superRefine(
+  (data, ctx) => {
+    if (data.budgetType === "fixed" && !data.budget) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["budget"],
+        message: "Enter a budget amount for a fixed budget",
+      });
+    }
+  }
+);
 
 export type RequirementFormData = z.infer<typeof requirementSchema>;
 
@@ -82,6 +96,7 @@ export function parseRequirementFormData(formData: FormData) {
     title: formData.get("title"),
     description: formData.get("description"),
     companyName: formData.get("companyName"),
+    budgetType: formData.get("budgetType") || undefined,
     budget: formData.get("budget") || undefined,
     location: formData.get("location") || undefined,
     remoteOk: parseRemoteOk(formData),

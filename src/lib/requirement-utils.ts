@@ -1,4 +1,5 @@
 import type { Requirement } from "@/db/schema";
+import { formatPublicBudget, toBudgetType, type BudgetType } from "@/lib/budget";
 import {
   parseCustomServices,
   parseCustomSkills,
@@ -58,7 +59,9 @@ export type PublicRequirementSummary = {
   descriptionExcerpt: string;
   /** Company name shown on public task listings. */
   companyName: string;
-  budget: string | null;
+  /** Public budget text (e.g. "£5,000 · Negotiable"); never includes private amounts. */
+  budgetLabel: string | null;
+  budgetType: BudgetType;
   location: string | null;
   remoteOk: boolean;
   locationLabel: string | null;
@@ -100,7 +103,8 @@ export function toPublicSummary(
     title: req.title,
     descriptionExcerpt: truncateDescription(req.description),
     companyName: getRequirementCompanyLabel(req.companyName, req.businessType),
-    budget: req.budget,
+    budgetLabel: formatPublicBudget(req.budget, req.budgetType),
+    budgetType: toBudgetType(req.budgetType),
     location: req.location,
     remoteOk: req.remoteOk ?? false,
     locationLabel: formatRequirementLocation(req.location, req.remoteOk ?? false),

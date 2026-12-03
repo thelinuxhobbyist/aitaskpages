@@ -22,7 +22,7 @@ import {
 import { getRequirementById, hasExpertInterest } from "@/lib/requirements";
 import { createPageMetadata, taskPageDescription } from "@/lib/seo";
 import { taskBodyNarrative, taskOpeningSummary } from "@/lib/task-description";
-import { cn, formatBudgetGBP } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 
 type Props = {
@@ -128,9 +128,7 @@ export default async function PublicRequirementPage({
     requirement.companyName,
     requirement.businessType
   );
-  const budgetLabel = requirement.budget
-    ? formatBudgetGBP(requirement.budget)
-    : null;
+  const budgetLabel = summary.budgetLabel;
   const businessTypeLabel = getBusinessTypeLabel(requirement.businessType);
   const narrative = taskBodyNarrative(requirement.description);
   const opening = taskOpeningSummary(requirement.description);
@@ -258,10 +256,14 @@ export default async function PublicRequirementPage({
 
               <dl className="mt-8 space-y-3 border-t border-border/80 pt-5 sm:grid sm:grid-cols-3 sm:gap-8 sm:space-y-0 sm:pt-6">
                 <div>
-                  <dt className="sr-only">Guide budget</dt>
+                  <dt className="sr-only">Budget</dt>
                   <dd>
                     <Fact
-                      label="Guide budget"
+                      label={
+                        summary.budgetType === "fixed"
+                          ? "Project budget"
+                          : "Budget"
+                      }
                       value={budgetLabel ?? "To discuss"}
                     />
                   </dd>

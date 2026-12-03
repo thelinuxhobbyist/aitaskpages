@@ -18,6 +18,7 @@ import {
   sendNewRequirementMatchEmail,
   sendRequirementInterestEmail,
 } from "@/lib/email";
+import { formatOwnerBudget } from "@/lib/budget";
 import { publicExpertProfileConditions } from "@/lib/directory-filters";
 import { parseCustomServices, parseCustomSkills } from "@/lib/profile-utils";
 import { getAllServices, getAllSkills } from "@/lib/profiles";
@@ -45,6 +46,8 @@ export type RequirementListItem = PublicRequirementSummary & {
   status: RequirementStatus;
   interestCount: number;
   hasInterest?: boolean;
+  /** Budget text including any private amount. Only set on the owner's own lists. */
+  ownerBudgetLabel?: string | null;
 };
 
 export type InterestedExpert = {
@@ -134,10 +137,14 @@ async function syncRequirementTaxonomy(
 function toListItem(
   req: RequirementWithRelations,
   interestCount: number,
-  hasInterest?: boolean
+  hasInterest?: boolean,
+  isOwner = false
 ): RequirementListItem {
   return {
     ...toPublicSummary(req),
+    ownerBudgetLabel: isOwner
+      ? formatOwnerBudget(req.budget, req.budgetType)
+      : undefined,
     status: req.status,
     interestCount,
     hasInterest,
@@ -179,6 +186,7 @@ export async function createRequirement(
       companyName: data.companyName.trim(),
       businessType: "other",
       budget: data.budget || null,
+      budgetType: data.budgetType,
       location: data.location || null,
       remoteOk: data.remoteOk,
       customSkills: serializeCustomTags(data.customSkills),
@@ -227,6 +235,7 @@ export async function updateRequirement(
       companyName: data.companyName.trim(),
       businessType: "other",
       budget: data.budget || null,
+      budgetType: data.budgetType,
       location: data.location || null,
       remoteOk: data.remoteOk,
       customSkills: serializeCustomTags(data.customSkills),
@@ -336,7 +345,7 @@ export async function getClientRequirements(
       .select({ count: sql<number>`count(*)` })
       .from(requirementInterests)
       .where(eq(requirementInterests.requirementId, row.id));
-    items.push(toListItem(row, countRow?.count ?? 0));
+    items.push(toListItem(row, countRow?.count ?? 0, undefined, true));
   }
   return items;
 }

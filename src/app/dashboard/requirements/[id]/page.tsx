@@ -23,7 +23,8 @@ import {
   getRequirementServiceLabels,
   getRequirementSkillLabels,
 } from "@/lib/requirement-utils";
-import { formatBudgetGBP, formatDateTime } from "@/lib/utils";
+import { formatOwnerBudget } from "@/lib/budget";
+import { formatDateTime } from "@/lib/utils";
 import { Building2, ExternalLink, MapPin, Users, Wallet } from "lucide-react";
 
 type Props = {
@@ -130,10 +131,10 @@ export default async function RequirementDetailPage({ params }: Props) {
                   requirement.businessType
                 )}
               </span>
-              {requirement.budget && (
+              {formatOwnerBudget(requirement.budget, requirement.budgetType) && (
                 <span className="flex items-center gap-1.5">
                   <Wallet className="h-4 w-4" />
-                  Est. {formatBudgetGBP(requirement.budget)}
+                  {formatOwnerBudget(requirement.budget, requirement.budgetType)}
                 </span>
               )}
               {formatRequirementLocation(

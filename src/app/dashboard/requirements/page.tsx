@@ -8,7 +8,7 @@ import { DocumentLink } from "@/components/document-link";
 import { DeleteRequirementButton } from "@/app/dashboard/requirements/delete-requirement-button";
 import { requireUser } from "@/lib/auth";
 import { getClientRequirements } from "@/lib/requirements";
-import { formatBudgetGBP, formatDateTime } from "@/lib/utils";
+import { formatDateTime } from "@/lib/utils";
 import { Building2, MapPin, Pencil, Plus, Users, Wallet } from "lucide-react";
 
 export const metadata: Metadata = {
@@ -108,10 +108,10 @@ export default async function RequirementsPage({
                     <Building2 className="h-4 w-4" />
                     {req.companyName}
                   </span>
-                  {req.budget && (
+                  {req.ownerBudgetLabel && (
                     <span className="flex items-center gap-1.5">
                       <Wallet className="h-4 w-4" />
-                      Est. {formatBudgetGBP(req.budget)}
+                      {req.ownerBudgetLabel}
                     </span>
                   )}
                   {req.locationLabel && (

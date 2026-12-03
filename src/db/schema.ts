@@ -386,7 +386,14 @@ export const requirements = sqliteTable(
     })
       .notNull()
       .default("sme"),
+    /** The amount text the poster typed. Hidden from experts unless fixed or negotiable. */
     budget: text("budget"),
+    /** How experts see the budget. */
+    budgetType: text("budget_type", {
+      enum: ["fixed", "negotiable", "open_to_offers", "not_disclosed"],
+    })
+      .notNull()
+      .default("fixed"),
     location: text("location"),
     remoteOk: integer("remote_ok", { mode: "boolean" })
       .notNull()

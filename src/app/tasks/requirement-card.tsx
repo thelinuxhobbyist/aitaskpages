@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import type { PublicRequirementSummary } from "@/lib/requirement-utils";
-import { formatBudgetGBP } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 import { MapPin, Wallet } from "lucide-react";
 
@@ -59,7 +58,7 @@ export function RequirementCard({
   const allTags = [...requirement.skillNames, ...requirement.serviceNames];
   const visibleTags = allTags.slice(0, MAX_VISIBLE_TAGS);
   const hiddenCount = Math.max(0, allTags.length - MAX_VISIBLE_TAGS);
-  const hasMeta = requirement.budget || requirement.locationLabel;
+  const hasMeta = requirement.budgetLabel || requirement.locationLabel;
 
   return (
     <Link
@@ -124,16 +123,18 @@ export function RequirementCard({
 
         {hasMeta && (
           <div className="mb-4 flex flex-wrap gap-x-6 gap-y-2 border-t border-border/80 pt-4">
-            {requirement.budget && (
+            {requirement.budgetLabel && (
               <div className="flex items-center gap-1.5 text-[0.9375rem] text-on-surface-variant">
                 <Wallet
                   className="h-4 w-4 shrink-0 text-muted"
                   strokeWidth={2}
                   aria-hidden
                 />
-                <span className="text-muted">Est.</span>
+                {requirement.budgetType === "fixed" && (
+                  <span className="text-muted">Budget</span>
+                )}
                 <strong className="font-bold text-secondary">
-                  {formatBudgetGBP(requirement.budget)}
+                  {requirement.budgetLabel}
                 </strong>
               </div>
             )}
