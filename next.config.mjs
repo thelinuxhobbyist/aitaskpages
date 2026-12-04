@@ -1,4 +1,3 @@
-import type { NextConfig } from "next";
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -7,7 +6,7 @@ initOpenNextCloudflareForDev();
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const nextConfig: NextConfig = {
+const nextConfig = {
   output: "standalone",
   outputFileTracingRoot: path.join(__dirname),
   // NOTE: `experimental.serverMinification: false` was previously set here to

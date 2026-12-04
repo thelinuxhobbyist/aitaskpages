@@ -8,6 +8,9 @@ compatibility_flags = ["nodejs_compat", "nodejs_compat_populate_process_env", "g
 [assets]
 directory = ".open-next/assets"
 binding = "ASSETS"
+# Serve public files only at their exact path so middleware and rewrites run as in Next.js.
+html_handling = "none"
+not_found_handling = "none"
 # Run the worker first for app routes so static public/*.html does not shadow Next.js pages.
 run_worker_first = [
   "/",
