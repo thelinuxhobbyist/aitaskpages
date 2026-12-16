@@ -11,7 +11,6 @@ const SECRET_BINDING_KEYS = [
   // Required when clerkMiddleware is given dynamic secretKey/publishableKey options.
   "CLERK_ENCRYPTION_KEY",
   "CLERK_WEBHOOK_SIGNING_SECRET",
-  "RESEND_API_KEY",
   "TURNSTILE_SECRET_KEY",
   "ADMIN_API_KEY",
   "MARKETING_UNSUBSCRIBE_SECRET",

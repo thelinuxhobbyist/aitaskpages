@@ -1,53 +1,99 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { render } from "@react-email/render";
-import { Resend } from "resend";
 import NewMessageEmail from "@/emails/new-message";
 import NewRequirementMatchEmail from "@/emails/new-requirement-match";
 import RequirementInterestEmail from "@/emails/requirement-interest";
 import SenderConfirmationEmail from "@/emails/sender-confirmation";
 import WelcomeEmail from "@/emails/welcome";
 
-/** Default sender — override via EMAIL_FROM; domain must be verified in Resend. */
+/** Default sender — override via EMAIL_FROM; domain must be onboarded in Cloudflare Email Sending. */
 const DEFAULT_EMAIL_FROM = "AI Task Pages <notify@aitaskpages.com>";
+
+type EmailAddress = { email: string; name: string };
+
+/** Cloudflare Email Sending Workers binding. */
+export type SendEmailBinding = {
+  send(message: {
+    to?: string | EmailAddress | (string | EmailAddress)[];
+    from: string | EmailAddress;
+    subject: string;
+    html?: string;
+    text?: string;
+    replyTo?: string | EmailAddress;
+    headers?: Record<string, string>;
+  }): Promise<{ messageId: string }>;
+};
+
+/** Parse "Name <email@domain>" into the structured form Cloudflare expects. */
+export function parseEmailAddress(value: string): string | EmailAddress {
+  const match = value.trim().match(/^(.*?)\s*<([^>]+)>$/);
+  if (!match) return value.trim();
+  const name = match[1].replace(/^["']|["']$/g, "").trim();
+  const email = match[2].trim();
+  return name ? { email, name } : email;
+}
+
+function getEnv(): CloudflareEnv | null {
+  try {
+    return getCloudflareContext().env;
+  } catch {
+    return null;
+  }
+}
 
 /** Sender address, overridable via the EMAIL_FROM env var / binding. */
 export function getEmailFrom(): string {
-  try {
-    const { env } = getCloudflareContext();
-    const from = env.EMAIL_FROM;
-    if (typeof from === "string" && from) return from;
-  } catch {
-    if (process.env.EMAIL_FROM) return process.env.EMAIL_FROM;
+  const env = getEnv();
+  if (typeof env?.EMAIL_FROM === "string" && env.EMAIL_FROM) {
+    return env.EMAIL_FROM;
   }
+  if (process.env.EMAIL_FROM) return process.env.EMAIL_FROM;
   return DEFAULT_EMAIL_FROM;
-}
-
-function getResend() {
-  const { env } = getCloudflareContext();
-  const apiKey = env.RESEND_API_KEY;
-  if (!apiKey) {
-    throw new Error("RESEND_API_KEY is not configured");
-  }
-  return new Resend(apiKey);
-}
-
-/** Shared Resend client for transactional and marketing sends. */
-export function getResendClient() {
-  return getResend();
 }
 
 const DEFAULT_MARKETING_FROM = "AI Task Pages <notify@aitaskpages.com>";
 
 /** Marketing sender — falls back to transactional from address. */
 export function getMarketingFrom(): string {
-  try {
-    const { env } = getCloudflareContext();
-    const from = env.MARKETING_EMAIL_FROM;
-    if (typeof from === "string" && from) return from;
-  } catch {
-    if (process.env.MARKETING_EMAIL_FROM) return process.env.MARKETING_EMAIL_FROM;
+  const env = getEnv();
+  if (typeof env?.MARKETING_EMAIL_FROM === "string" && env.MARKETING_EMAIL_FROM) {
+    return env.MARKETING_EMAIL_FROM;
   }
+  if (process.env.MARKETING_EMAIL_FROM) return process.env.MARKETING_EMAIL_FROM;
   return getEmailFrom() || DEFAULT_MARKETING_FROM;
+}
+
+function getEmailBinding(): SendEmailBinding {
+  const env = getEnv();
+  const binding = env?.EMAIL;
+  if (!binding) {
+    throw new Error("EMAIL binding is not configured");
+  }
+  return binding;
+}
+
+/** Returns true when the Cloudflare Email Sending binding is available. */
+export function isEmailConfigured(): boolean {
+  return !!getEnv()?.EMAIL;
+}
+
+export type SendEmailParams = {
+  to: string;
+  subject: string;
+  html: string;
+  from?: string;
+  headers?: Record<string, string>;
+};
+
+/** Send one email through Cloudflare Email Sending. */
+export async function sendEmail(params: SendEmailParams): Promise<void> {
+  await getEmailBinding().send({
+    to: params.to,
+    from: parseEmailAddress(params.from ?? getEmailFrom()),
+    subject: params.subject,
+    html: params.html,
+    headers: params.headers,
+  });
 }
 
 /** Notifies a conversation participant that they have a new message. */
@@ -65,8 +111,7 @@ export async function sendNewMessageEmail(params: {
     })
   );
 
-  await getResend().emails.send({
-    from: getEmailFrom(),
+  await sendEmail({
     to: params.to,
     subject: "You have a new message on AI Task Pages",
     html,
@@ -87,8 +132,7 @@ export async function sendSenderConfirmationEmail(params: {
     })
   );
 
-  await getResend().emails.send({
-    from: getEmailFrom(),
+  await sendEmail({
     to: params.to,
     subject: `Message sent to ${params.expertName} — AI Task Pages`,
     html,
@@ -101,22 +145,11 @@ export async function sendWelcomeEmail(params: {
 }) {
   const html = await render(WelcomeEmail({ name: params.name }));
 
-  await getResend().emails.send({
-    from: getEmailFrom(),
+  await sendEmail({
     to: params.to,
     subject: "Welcome to AI Task Pages",
     html,
   });
-}
-
-/** Returns true if Resend is configured (emails can be sent). */
-export function isEmailConfigured(): boolean {
-  try {
-    const { env } = getCloudflareContext();
-    return !!env.RESEND_API_KEY;
-  } catch {
-    return !!process.env.RESEND_API_KEY;
-  }
 }
 
 /** Notifies an expert about a new matching requirement. */
@@ -136,8 +169,7 @@ export async function sendNewRequirementMatchEmail(params: {
     })
   );
 
-  await getResend().emails.send({
-    from: getEmailFrom(),
+  await sendEmail({
     to: params.to,
     subject: `New AI requirement: ${params.requirementTitle}`,
     html,
@@ -161,8 +193,7 @@ export async function sendRequirementInterestEmail(params: {
     })
   );
 
-  await getResend().emails.send({
-    from: getEmailFrom(),
+  await sendEmail({
     to: params.to,
     subject: `${params.expertName} is interested in your requirement`,
     html,

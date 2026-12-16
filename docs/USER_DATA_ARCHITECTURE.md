@@ -2,7 +2,7 @@
 
 Internal reference for how authentication, users, expert profiles, and conversations fit together on AI Task Pages.
 
-**Stack:** Clerk (auth) · Cloudflare D1 (application data) · Resend (email) · R2 (avatars)
+**Stack:** Clerk (auth) · Cloudflare D1 (application data) · Cloudflare Email Sending · R2 (avatars)
 
 ---
 
@@ -94,7 +94,7 @@ Called on dashboard access and contact send. If no D1 row exists (webhook delaye
 1. User must **sign in** and **verify email**.
 2. Contact form on `/experts/[slug]` calls `startConversationEnquiry()`.
 3. Creates/continues a `conversations` row and inserts the first `messages` row.
-4. Resend sends **notification** emails only — replies happen on-platform.
+4. Cloudflare Email Sending sends **notification** emails only — replies happen on-platform.
 
 Implementation: `src/lib/contact.ts`, `src/app/experts/[slug]/actions.ts`.
 
@@ -153,7 +153,7 @@ Implemented in `src/lib/user-deletion.ts`, triggered by `user.deleted` webhook.
 |-----------|---------|
 | [Clerk](https://clerk.com) | Authentication |
 | [Cloudflare](https://cloudflare.com) | D1 database, Workers hosting, R2 storage |
-| [Resend](https://resend.com) | Transactional & marketing email |
+| [Cloudflare Email Sending](https://developers.cloudflare.com/email-service/) | Transactional & marketing email |
 | [Cloudflare Turnstile](https://www.cloudflare.com/products/turnstile/) | Bot protection (optional) |
 
 See the public [Privacy Policy](/privacy) for user-facing wording.

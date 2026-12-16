@@ -71,6 +71,10 @@ database_id = "cce6e833-e0d6-4e52-968d-c4363a5b741f"
 binding = "IMAGES"
 bucket_name = "aitaskpages-images"
 
+# Cloudflare Email Sending — aitaskpages.com must be onboarded in Email Service.
+[[send_email]]
+name = "EMAIL"
+
 [vars]
 # Public base URL for images served from R2 (set custom domain/CDN when ready).
 # Until a CDN domain exists, leave empty or set after R2 custom domain is configured.
@@ -82,7 +86,7 @@ NEXT_PUBLIC_CLERK_SIGN_IN_URL = "/sign-in"
 NEXT_PUBLIC_CLERK_SIGN_UP_URL = "/sign-up"
 NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL = "/dashboard"
 NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL = "/dashboard"
-# Resend from-address — aitaskpages.com must be verified in Resend.
+# From-address for Cloudflare Email Sending (domain must be onboarded).
 EMAIL_FROM = "AI Task Pages <notify@aitaskpages.com>"
 MARKETING_EMAIL_FROM = "AI Task Pages <notify@aitaskpages.com>"
 # Public coming-soon cover (set to "1" to re-enable).
@@ -94,7 +98,6 @@ COMING_SOON_BYPASS = "tp-dev-cover-7m9q"
 # CLERK_SECRET_KEY=
 # CLERK_ENCRYPTION_KEY=   # openssl rand -hex 32 — needed for dynamic Clerk middleware keys
 # CLERK_WEBHOOK_SIGNING_SECRET=
-# RESEND_API_KEY=
 # ADMIN_API_KEY=
 # MARKETING_UNSUBSCRIBE_SECRET=
 # TURNSTILE_SECRET_KEY=
@@ -102,6 +105,6 @@ COMING_SOON_BYPASS = "tp-dev-cover-7m9q"
 #
 # Production secrets (Cloudflare Worker Versions API):
 #   1. npm run deploy
-#   2. npm run secret:put / secret:put:webhook / secret:put:encryption / secret:put:resend
+#   2. npm run secret:put / secret:put:webhook / secret:put:encryption
 #      (NOT wrangler secret put — that fails while a version is pending)
 #   3. npm run deploy       (promote the version that includes the secret)

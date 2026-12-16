@@ -7,7 +7,7 @@ import {
 } from "@/db/schema";
 import { render } from "@react-email/render";
 import MarketingEmail from "@/emails/marketing";
-import { getMarketingFrom, getResendClient } from "@/lib/email";
+import { getMarketingFrom, sendEmail } from "@/lib/email";
 import { unsubscribeUrl } from "@/lib/marketing-token";
 
 const BATCH_SIZE = 50;
@@ -88,7 +88,6 @@ export async function sendMarketingCampaign(
     })
     .returning({ id: marketingCampaigns.id });
 
-  const resend = getResendClient();
   const from = getMarketingFrom();
   const failures: { email: string; error: string }[] = [];
   let sent = 0;
@@ -110,7 +109,7 @@ export async function sendMarketingCampaign(
             })
           );
 
-          const { error } = await resend.emails.send({
+          await sendEmail({
             from,
             to: subscriber.email,
             subject: input.subject,
@@ -120,20 +119,6 @@ export async function sendMarketingCampaign(
               "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
             },
           });
-
-          if (error) {
-            failed += 1;
-            failures.push({ email: subscriber.email, error: error.message });
-            await db.insert(marketingCampaignSends).values({
-              campaignId: campaign.id,
-              userId: subscriber.id,
-              email: subscriber.email,
-              status: "failed",
-              errorMessage: error.message,
-              sentAt: ts,
-            });
-            return;
-          }
 
           sent += 1;
           await db.insert(marketingCampaignSends).values({

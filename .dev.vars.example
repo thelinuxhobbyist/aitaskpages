@@ -1,11 +1,11 @@
 # Copy to .dev.vars for Wrangler local / preview
-# Use AI Task Pages Clerk + Resend credentials only — never AI Jobs Market secrets.
+# Use AI Task Pages Clerk credentials only — never AI Jobs Market secrets.
+# Email uses the EMAIL Workers binding (Cloudflare Email Sending), not an API key.
 
 NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=
 CLERK_SECRET_KEY=
 # Required for clerkMiddleware dynamic keys on Workers. openssl rand -hex 32
 CLERK_ENCRYPTION_KEY=
-RESEND_API_KEY=
 EMAIL_FROM="AI Task Pages <notify@aitaskpages.com>"
 MARKETING_EMAIL_FROM="AI Task Pages <notify@aitaskpages.com>"
 TURNSTILE_SECRET_KEY=

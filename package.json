@@ -36,7 +36,6 @@
     "secret:put": "wrangler versions secret put CLERK_SECRET_KEY",
     "secret:put:webhook": "wrangler versions secret put CLERK_WEBHOOK_SIGNING_SECRET",
     "secret:put:encryption": "wrangler versions secret put CLERK_ENCRYPTION_KEY",
-    "secret:put:resend": "wrangler versions secret put RESEND_API_KEY",
     "secret:list": "wrangler versions secret list"
   },
   "dependencies": {
@@ -54,7 +53,6 @@
     "next": "^16.5.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "resend": "^6.14.0",
     "tailwind-merge": "^3.6.0",
     "zod": "^4.4.3"
   },
