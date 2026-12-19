@@ -93,13 +93,12 @@ export function Header({ initialSignedIn }: HeaderProps) {
 
   return (
     <header className="sticky top-0 z-50 border-b border-border/60 bg-surface">
-      <div className="mx-auto flex min-h-16 max-w-6xl items-stretch justify-between gap-3 px-4 py-2 sm:gap-4 sm:px-5 lg:min-h-[4.25rem]">
-        <BrandMark className="shrink-0 self-center" />
+      <div className="mx-auto flex min-h-16 max-w-6xl items-stretch justify-between gap-6 px-5 py-2 md:min-h-[4.25rem]">
+        <div className="flex min-w-0 items-stretch gap-6 lg:gap-8">
+          <BrandMark className="shrink-0 self-center" />
 
-        {/* Desktop inline nav from lg up; keep labels on one line so they do not stack. */}
-        <div className="hidden min-w-0 flex-nowrap items-stretch gap-3 lg:flex xl:gap-5">
           <nav
-            className="flex min-w-0 flex-nowrap items-stretch gap-3 xl:gap-5"
+            className="hidden items-stretch gap-5 md:flex lg:gap-7"
             aria-label="Primary"
           >
             {links.map((link) => {
@@ -111,7 +110,7 @@ export function Header({ initialSignedIn }: HeaderProps) {
                   href={link.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "-mb-px flex shrink-0 items-center whitespace-nowrap border-b-2 text-[0.8125rem] tracking-[-0.01em] transition-colors xl:text-[0.9375rem]",
+                    "-mb-px flex shrink-0 items-center whitespace-nowrap border-b-2 text-[0.9375rem] tracking-[-0.01em] transition-colors md:text-base",
                     active
                       ? "border-ink font-semibold text-on-surface"
                       : "border-transparent font-medium text-on-surface-variant hover:text-on-surface",
@@ -122,21 +121,22 @@ export function Header({ initialSignedIn }: HeaderProps) {
               );
             })}
           </nav>
+        </div>
+
+        <div className="hidden shrink-0 items-center self-center md:flex">
           {signedIn ? (
-            <div className="flex shrink-0 items-center justify-end self-center">
-              {isLoaded ? (
-                <UserButton />
-              ) : (
-                <div
-                  className="h-8 w-8 rounded-full bg-surface-container"
-                  aria-hidden
-                />
-              )}
-            </div>
+            isLoaded ? (
+              <UserButton />
+            ) : (
+              <div
+                className="h-8 w-8 rounded-full bg-surface-container"
+                aria-hidden
+              />
+            )
           ) : (
-            <div className="flex shrink-0 items-center gap-1.5 self-center xl:gap-2">
+            <div className="flex items-center gap-2">
               <SignInButton mode="modal" fallbackRedirectUrl="/dashboard">
-                <Button size="sm" variant="ghost" className="text-[0.8125rem] xl:text-[0.9375rem]">
+                <Button size="sm" variant="ghost" className="text-[0.9375rem]">
                   Sign in
                 </Button>
               </SignInButton>
@@ -144,7 +144,7 @@ export function Header({ initialSignedIn }: HeaderProps) {
                 size="sm"
                 variant="ink"
                 asChild
-                className="rounded-lg text-[0.8125rem] xl:text-[0.9375rem]"
+                className="rounded-lg text-[0.9375rem]"
               >
                 <Link href="/sign-up">Sign up</Link>
               </Button>
@@ -152,7 +152,7 @@ export function Header({ initialSignedIn }: HeaderProps) {
           )}
         </div>
 
-        <div className="flex items-center gap-3 lg:hidden">
+        <div className="flex items-center gap-3 md:hidden">
           {signedIn &&
             (isLoaded ? (
               <UserButton />
@@ -175,7 +175,7 @@ export function Header({ initialSignedIn }: HeaderProps) {
 
       <div
         className={cn(
-          "border-t border-border/60 bg-surface lg:hidden",
+          "border-t border-border/60 bg-surface md:hidden",
           open ? "block" : "hidden",
         )}
       >
