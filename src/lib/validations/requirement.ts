@@ -73,9 +73,27 @@ export const interestSchema = z.object({
 
 export type InterestFormData = z.infer<typeof interestSchema>;
 
+/** Submitted field values echoed back so React's form reset keeps user input. */
+export type RequirementFormValues = {
+  title: string;
+  description: string;
+  companyName: string;
+  budgetType: string;
+  budget: string;
+  location: string;
+  remoteOk: boolean;
+  industry: string;
+  problem: string;
+  timeline: string;
+  technologies: string[];
+  customSkills: string[];
+  customServices: string[];
+};
+
 export type RequirementFormState = {
   error?: string;
   fieldErrors?: Record<string, string[]>;
+  values?: RequirementFormValues;
   success?: boolean;
   requirementId?: number;
 };
@@ -89,6 +107,38 @@ export type InterestFormState = {
 function parseRemoteOk(formData: FormData): boolean {
   const value = formData.get("remoteOk");
   return value === "on" || value === "true" || value === "1";
+}
+
+function formDataString(formData: FormData, key: string): string {
+  const value = formData.get(key);
+  return typeof value === "string" ? value : "";
+}
+
+function formDataStrings(formData: FormData, key: string): string[] {
+  return formData
+    .getAll(key)
+    .filter((value): value is string => typeof value === "string" && value.trim() !== "");
+}
+
+/** Snapshot of what the user submitted — used to refill the form after an error. */
+export function getRequirementFormValues(
+  formData: FormData
+): RequirementFormValues {
+  return {
+    title: formDataString(formData, "title"),
+    description: formDataString(formData, "description"),
+    companyName: formDataString(formData, "companyName"),
+    budgetType: formDataString(formData, "budgetType") || DEFAULT_BUDGET_TYPE,
+    budget: formDataString(formData, "budget"),
+    location: formDataString(formData, "location"),
+    remoteOk: parseRemoteOk(formData),
+    industry: formDataString(formData, "industry"),
+    problem: formDataString(formData, "problem"),
+    timeline: formDataString(formData, "timeline"),
+    technologies: formDataStrings(formData, "technologies"),
+    customSkills: formDataStrings(formData, "customSkills"),
+    customServices: formDataStrings(formData, "customServices"),
+  };
 }
 
 export function parseRequirementFormData(formData: FormData) {

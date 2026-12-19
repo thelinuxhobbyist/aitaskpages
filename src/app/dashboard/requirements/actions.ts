@@ -12,6 +12,7 @@ import {
   updateRequirement,
 } from "@/lib/requirements";
 import {
+  getRequirementFormValues,
   parseRequirementFormData,
   type RequirementFormState,
 } from "@/lib/validations/requirement";
@@ -36,6 +37,16 @@ function revalidateRequirement(id: number) {
   revalidatePath("/tasks");
 }
 
+function errorState(
+  formData: FormData,
+  patch: Omit<RequirementFormState, "values">
+): RequirementFormState {
+  return {
+    ...patch,
+    values: getRequirementFormValues(formData),
+  };
+}
+
 export async function saveRequirementAction(
   _prev: RequirementFormState,
   formData: FormData
@@ -44,24 +55,41 @@ export async function saveRequirementAction(
   try {
     user = await requireVerifiedUser();
   } catch (err) {
-    return {
+    return errorState(formData, {
       error:
         err instanceof Error ? err.message : "Something went wrong. Try again.",
-    };
+    });
   }
 
   const parsed = parseRequirementForm(formData);
   if (!parsed.success) {
-    return {
+    return errorState(formData, {
       fieldErrors: parsed.error.flatten().fieldErrors as Record<
         string,
         string[]
       >,
-    };
+    });
   }
 
   const existingId = Number(formData.get("requirementId"));
   const publish = formData.get("publish") === "true";
+
+  if (
+    publish &&
+    parsed.data.customSkills.length === 0 &&
+    parsed.data.customServices.length === 0
+  ) {
+    return errorState(formData, {
+      error:
+        "Add the expertise or kind of help you need so matching experts can be notified.",
+      fieldErrors: {
+        customSkills: [
+          "Add at least one skill or kind of help before publishing.",
+        ],
+      },
+    });
+  }
+
   let redirectTo: string;
 
   try {
@@ -85,10 +113,10 @@ export async function saveRequirementAction(
         : "/dashboard/requirements?saved=1";
     }
   } catch (err) {
-    return {
+    return errorState(formData, {
       error:
         err instanceof Error ? err.message : "Something went wrong. Try again.",
-    };
+    });
   }
 
   redirect(redirectTo);

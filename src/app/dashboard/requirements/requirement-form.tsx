@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { TaxonomyTagField } from "@/app/dashboard/taxonomy-tag-field";
 import { saveRequirementAction } from "@/app/dashboard/requirements/actions";
@@ -39,7 +39,10 @@ import {
   SKILL_KEYWORDS,
 } from "@/lib/taxonomy-map";
 import { useFriendlyActionState } from "@/lib/use-friendly-action-state";
-import type { RequirementFormState } from "@/lib/validations/requirement";
+import type {
+  RequirementFormState,
+  RequirementFormValues,
+} from "@/lib/validations/requirement";
 import type { Service, Skill } from "@/db/schema";
 
 type Props = {
@@ -86,6 +89,10 @@ function initialDescription(
   return draft;
 }
 
+function tagFieldKey(name: string, items: string[]) {
+  return `${name}:${items.join("\u0001")}`;
+}
+
 export function RequirementForm({
   requirement,
   skills,
@@ -99,11 +106,48 @@ export function RequirementForm({
     "We couldn't save your task. Please try again."
   );
 
+  const values: RequirementFormValues | undefined = state.values;
   const isDraft = !requirement || requirement.status === "draft";
+
   const [budgetType, setBudgetType] = useState<BudgetType>(
-    toBudgetType(requirement?.budgetType)
+    toBudgetType(values?.budgetType ?? requirement?.budgetType)
   );
-  const [budget, setBudget] = useState(requirement?.budget ?? "");
+  const [budget, setBudget] = useState(
+    values?.budget ?? requirement?.budget ?? ""
+  );
+
+  // React resets uncontrolled fields after the action; restore controlled budget too.
+  useEffect(() => {
+    if (!values) return;
+    setBudgetType(toBudgetType(values.budgetType));
+    setBudget(values.budget);
+  }, [values]);
+
+  const titleDefault =
+    values?.title ?? requirement?.title ?? finderDraft?.title ?? "";
+  const descriptionDefault =
+    values?.description ?? initialDescription(requirement, finderDraft);
+  const companyDefault =
+    values?.companyName ??
+    requirement?.companyName ??
+    finderDraft?.companyName ??
+    "";
+  const industryDefault = values?.industry ?? requirement?.industry ?? "";
+  const problemDefault = values?.problem ?? requirement?.problem ?? "";
+  const timelineDefault = values?.timeline ?? requirement?.timeline ?? "";
+  const locationDefault = values?.location ?? requirement?.location ?? "";
+  const remoteOkDefault =
+    values?.remoteOk ??
+    requirement?.remoteOk ??
+    finderDraft?.remoteOk ??
+    false;
+
+  const technologyItems =
+    values?.technologies ?? parseCustomSkills(requirement?.technologies);
+  const skillItems =
+    values?.customSkills ?? initialSkillTags(requirement, finderDraft);
+  const serviceItems =
+    values?.customServices ?? initialServiceTags(requirement, finderDraft);
 
   return (
     <form action={formAction} className="space-y-8">
@@ -142,7 +186,8 @@ export function RequirementForm({
             name="title"
             required
             placeholder="e.g. LLM fine-tuning for customer support chatbot"
-            defaultValue={requirement?.title ?? finderDraft?.title ?? ""}
+            defaultValue={titleDefault}
+            key={`title:${titleDefault}`}
           />
           {state.fieldErrors?.title && (
             <p className="text-sm text-red-600">{state.fieldErrors.title[0]}</p>
@@ -153,15 +198,17 @@ export function RequirementForm({
           <Label htmlFor="description">Description *</Label>
           <p className="text-xs text-muted">
             Tell us what you&apos;re trying to achieve, what you already have, and
-            what kind of help you&apos;re looking for.
+            what kind of help you&apos;re looking for. At least 30 characters.
           </p>
           <Textarea
             id="description"
             name="description"
             rows={8}
             required
+            minLength={30}
             placeholder="Focus on the actual requirement — not a company or platform overview."
-            defaultValue={initialDescription(requirement, finderDraft)}
+            defaultValue={descriptionDefault}
+            key={`description:${descriptionDefault}`}
           />
           {state.fieldErrors?.description && (
             <p className="text-sm text-red-600">
@@ -177,7 +224,8 @@ export function RequirementForm({
             name="companyName"
             required
             placeholder="e.g. Acme Dental Ltd"
-            defaultValue={requirement?.companyName ?? finderDraft?.companyName ?? ""}
+            defaultValue={companyDefault}
+            key={`companyName:${companyDefault}`}
           />
           {state.fieldErrors?.companyName && (
             <p className="text-sm text-red-600">
@@ -264,7 +312,8 @@ export function RequirementForm({
               id="industry"
               name="industry"
               placeholder="e.g. Dental / Healthcare"
-              defaultValue={requirement?.industry ?? ""}
+              defaultValue={industryDefault}
+              key={`industry:${industryDefault}`}
             />
           </div>
 
@@ -275,7 +324,8 @@ export function RequirementForm({
               name="problem"
               rows={3}
               placeholder="e.g. High volume of incoming calls, and the team is spending too long on routine booking."
-              defaultValue={requirement?.problem ?? ""}
+              defaultValue={problemDefault}
+              key={`problem:${problemDefault}`}
             />
           </div>
 
@@ -285,7 +335,8 @@ export function RequirementForm({
               id="timeline"
               name="timeline"
               placeholder="e.g. Pilot in the next 6–8 weeks"
-              defaultValue={requirement?.timeline ?? ""}
+              defaultValue={timelineDefault}
+              key={`timeline:${timelineDefault}`}
             />
           </div>
 
@@ -295,7 +346,8 @@ export function RequirementForm({
               id="location"
               name="location"
               placeholder="e.g. Remote, or city and country"
-              defaultValue={requirement?.location ?? ""}
+              defaultValue={locationDefault}
+              key={`location:${locationDefault}`}
             />
           </div>
 
@@ -304,7 +356,8 @@ export function RequirementForm({
               type="checkbox"
               id="remoteOk"
               name="remoteOk"
-              defaultChecked={requirement?.remoteOk ?? finderDraft?.remoteOk ?? false}
+              defaultChecked={remoteOkDefault}
+              key={`remoteOk:${remoteOkDefault ? "1" : "0"}`}
               className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
             />
             <Label htmlFor="remoteOk" className="font-normal">
@@ -316,8 +369,13 @@ export function RequirementForm({
 
       <section className="space-y-4">
         <h3 className="text-sm font-medium text-slate-700">Expertise</h3>
+        <p className="text-xs text-muted">
+          Add at least one skill or kind of help before you publish, so matching
+          experts can be notified. Drafts can be saved without this.
+        </p>
 
         <TaxonomyTagField
+          key={tagFieldKey("technologies", technologyItems)}
           name="technologies"
           label="Technologies / integrations"
           description="Platforms or systems the work needs to connect with. Optional."
@@ -327,10 +385,11 @@ export function RequirementForm({
           keywords={EMPTY_KEYWORD_MAP}
           maxItems={MAX_TECHNOLOGIES}
           maxLength={MAX_TOPIC_LENGTH}
-          initialItems={parseCustomSkills(requirement?.technologies)}
+          initialItems={technologyItems}
         />
 
         <TaxonomyTagField
+          key={tagFieldKey("customSkills", skillItems)}
           name="customSkills"
           label="What expertise do you need?"
           description="Add skills, technologies or areas of expertise relevant to your task."
@@ -340,10 +399,16 @@ export function RequirementForm({
           keywords={SKILL_KEYWORDS}
           maxItems={MAX_TASK_SKILLS}
           maxLength={MAX_SKILL_TAG_LENGTH}
-          initialItems={initialSkillTags(requirement, finderDraft)}
+          initialItems={skillItems}
         />
+        {state.fieldErrors?.customSkills && (
+          <p className="text-sm text-red-600">
+            {state.fieldErrors.customSkills[0]}
+          </p>
+        )}
 
         <TaxonomyTagField
+          key={tagFieldKey("customServices", serviceItems)}
           name="customServices"
           label="What kind of help are you looking for?"
           description="Describe the service, project or outcome you need help with."
@@ -353,8 +418,13 @@ export function RequirementForm({
           keywords={SERVICE_KEYWORDS}
           maxItems={MAX_TASK_SERVICES}
           maxLength={MAX_SERVICE_TAG_LENGTH}
-          initialItems={initialServiceTags(requirement, finderDraft)}
+          initialItems={serviceItems}
         />
+        {state.fieldErrors?.customServices && (
+          <p className="text-sm text-red-600">
+            {state.fieldErrors.customServices[0]}
+          </p>
+        )}
       </section>
 
       <div className="flex flex-wrap gap-3">

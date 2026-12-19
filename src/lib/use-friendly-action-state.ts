@@ -31,6 +31,7 @@ export function useFriendlyActionState<State extends FormStateWithError>(
         if (isStaleClientBundleError(err) && reloadOnceForStaleClient("server-action")) {
           return prev;
         }
+        // Keep any previously restored field values when the action throws.
         return {
           ...prev,
           error: getUserFacingErrorMessage(err, fallbackMessage),
