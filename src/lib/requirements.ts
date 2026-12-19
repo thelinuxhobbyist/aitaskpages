@@ -203,7 +203,12 @@ export async function createRequirement(
   await syncRequirementTaxonomy(row.id, skillIds, serviceIds);
 
   if (publish) {
-    await notifyMatchingExperts(row.id);
+    try {
+      await notifyMatchingExperts(row.id);
+    } catch (err) {
+      // Task is already live — don't fail the publish if matching emails break.
+      console.error("notifyMatchingExperts failed:", err);
+    }
   }
 
   return row.id;

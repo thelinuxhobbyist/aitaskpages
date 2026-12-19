@@ -25,13 +25,15 @@ export function useFriendlyActionState<State extends FormStateWithError>(
   const safeAction = useCallback(
     async (prev: State, formData: FormData): Promise<State> => {
       try {
-        return await action(prev, formData);
+        const next = await action(prev, formData);
+        // Successful redirects can resolve as undefined on some runtimes.
+        // Never let that wipe useActionState into a crash on state.field access.
+        return (next ?? prev) as State;
       } catch (err) {
         if (isNextRedirectError(err)) throw err;
         if (isStaleClientBundleError(err) && reloadOnceForStaleClient("server-action")) {
           return prev;
         }
-        // Keep any previously restored field values when the action throws.
         return {
           ...prev,
           error: getUserFacingErrorMessage(err, fallbackMessage),

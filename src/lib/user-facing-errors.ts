@@ -33,7 +33,12 @@ export function errorLooksLikeStaleClient(message: string): boolean {
 export function isNextRedirectError(error: unknown): boolean {
   if (!error || typeof error !== "object") return false;
   const digest = (error as { digest?: unknown }).digest;
-  return typeof digest === "string" && digest.startsWith("NEXT_REDIRECT");
+  if (typeof digest === "string" && digest.startsWith("NEXT_REDIRECT")) {
+    return true;
+  }
+  // OpenNext / older Next digests sometimes only expose the code in message.
+  const message = errorMessage(error);
+  return message === "NEXT_REDIRECT" || message.startsWith("NEXT_REDIRECT;");
 }
 
 function errorMessage(error: unknown): string {

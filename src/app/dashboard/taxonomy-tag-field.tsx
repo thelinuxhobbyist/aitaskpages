@@ -71,16 +71,6 @@ export function TaxonomyTagField({
     canAddCustom &&
     !(suggestions[0] && isStrongCatalogMatch(draft, suggestions[0]));
 
-  useEffect(() => {
-    function handlePointerDown(event: MouseEvent) {
-      if (!rootRef.current?.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handlePointerDown);
-    return () => document.removeEventListener("mousedown", handlePointerDown);
-  }, []);
-
   const tryBuildItem = (raw: string, current: string[]): string | null => {
     const canonical = canonicalCatalogName(raw, catalog);
     const value = canonical.trim().replace(/\s+/g, " ");
@@ -102,6 +92,44 @@ export function TaxonomyTagField({
     }
     return value;
   };
+
+  useEffect(() => {
+    function handlePointerDown(event: MouseEvent) {
+      if (!rootRef.current?.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handlePointerDown);
+    return () => document.removeEventListener("mousedown", handlePointerDown);
+  }, []);
+
+  // If the user typed a tag but didn't press Enter, include it when the form submits.
+  useEffect(() => {
+    const form = rootRef.current?.closest("form");
+    if (!form) return;
+
+    const handleSubmit = () => {
+      const raw = draft.trim();
+      if (!raw) return;
+      const value = tryBuildItem(raw, items);
+      if (!value) return;
+      const input = document.createElement("input");
+      input.type = "hidden";
+      input.name = name;
+      input.value = value;
+      form.appendChild(input);
+      setItems((prev) =>
+        prev.some((item) => item.toLowerCase() === value.toLowerCase())
+          ? prev
+          : [...prev, value]
+      );
+      setDraft("");
+      setError(null);
+    };
+
+    form.addEventListener("submit", handleSubmit);
+    return () => form.removeEventListener("submit", handleSubmit);
+  }, [draft, items, name, catalog, maxLength, maxItems, itemNoun]);
 
   const addValues = (rawValues: string[]) => {
     let next = items;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { TaxonomyTagField } from "@/app/dashboard/taxonomy-tag-field";
 import { saveRequirementAction } from "@/app/dashboard/requirements/actions";
@@ -44,6 +44,16 @@ import type {
   RequirementFormValues,
 } from "@/lib/validations/requirement";
 import type { Service, Skill } from "@/db/schema";
+
+function firstFieldError(
+  fieldErrors: Record<string, string[]> | undefined
+): string | undefined {
+  if (!fieldErrors) return undefined;
+  for (const messages of Object.values(fieldErrors)) {
+    if (messages?.[0]) return messages[0];
+  }
+  return undefined;
+}
 
 type Props = {
   requirement?: RequirementWithRelations | null;
@@ -106,8 +116,12 @@ export function RequirementForm({
     "We couldn't save your task. Please try again."
   );
 
-  const values: RequirementFormValues | undefined = state.values;
+  // Redirects can resolve as undefined on the Worker runtime — never crash on state.*.
+  const safeState: RequirementFormState = state ?? initialState;
+  const values: RequirementFormValues | undefined = safeState.values;
   const isDraft = !requirement || requirement.status === "draft";
+  const publishIntentRef = useRef<HTMLInputElement>(null);
+  const errorBannerRef = useRef<HTMLDivElement>(null);
 
   const [budgetType, setBudgetType] = useState<BudgetType>(
     toBudgetType(values?.budgetType ?? requirement?.budgetType)
@@ -122,6 +136,17 @@ export function RequirementForm({
     setBudgetType(toBudgetType(values.budgetType));
     setBudget(values.budget);
   }, [values]);
+
+  const bannerMessage =
+    safeState.error ?? firstFieldError(safeState.fieldErrors);
+
+  useEffect(() => {
+    if (!bannerMessage) return;
+    errorBannerRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+  }, [bannerMessage]);
 
   const titleDefault =
     values?.title ?? requirement?.title ?? finderDraft?.title ?? "";
@@ -154,8 +179,19 @@ export function RequirementForm({
       {requirement && (
         <input type="hidden" name="requirementId" value={requirement.id} />
       )}
+      {/* Set synchronously on button click — submitter name/value is unreliable here. */}
+      <input
+        ref={publishIntentRef}
+        type="hidden"
+        name="publish"
+        defaultValue="false"
+      />
 
-      {state.error && <FormErrorBanner message={state.error} />}
+      {bannerMessage && (
+        <div ref={errorBannerRef}>
+          <FormErrorBanner message={bannerMessage} />
+        </div>
+      )}
 
       <p className="rounded-lg bg-surface px-4 py-3 text-sm text-muted">
         Published tasks appear in the public{" "}
@@ -185,12 +221,15 @@ export function RequirementForm({
             id="title"
             name="title"
             required
+            minLength={5}
             placeholder="e.g. LLM fine-tuning for customer support chatbot"
             defaultValue={titleDefault}
             key={`title:${titleDefault}`}
           />
-          {state.fieldErrors?.title && (
-            <p className="text-sm text-red-600">{state.fieldErrors.title[0]}</p>
+          {safeState.fieldErrors?.title && (
+            <p className="text-sm text-red-600">
+              {safeState.fieldErrors.title[0]}
+            </p>
           )}
         </div>
 
@@ -210,9 +249,9 @@ export function RequirementForm({
             defaultValue={descriptionDefault}
             key={`description:${descriptionDefault}`}
           />
-          {state.fieldErrors?.description && (
+          {safeState.fieldErrors?.description && (
             <p className="text-sm text-red-600">
-              {state.fieldErrors.description[0]}
+              {safeState.fieldErrors.description[0]}
             </p>
           )}
         </div>
@@ -223,13 +262,14 @@ export function RequirementForm({
             id="companyName"
             name="companyName"
             required
+            minLength={2}
             placeholder="e.g. Acme Dental Ltd"
             defaultValue={companyDefault}
             key={`companyName:${companyDefault}`}
           />
-          {state.fieldErrors?.companyName && (
+          {safeState.fieldErrors?.companyName && (
             <p className="text-sm text-red-600">
-              {state.fieldErrors.companyName[0]}
+              {safeState.fieldErrors.companyName[0]}
             </p>
           )}
         </div>
@@ -272,9 +312,9 @@ export function RequirementForm({
               );
             })}
           </div>
-          {state.fieldErrors?.budgetType && (
+          {safeState.fieldErrors?.budgetType && (
             <p className="text-sm text-red-600">
-              {state.fieldErrors.budgetType[0]}
+              {safeState.fieldErrors.budgetType[0]}
             </p>
           )}
         </fieldset>
@@ -296,8 +336,10 @@ export function RequirementForm({
           <p id="budget-help" className="text-xs text-muted">
             {budgetAmountHelp(budgetType)}
           </p>
-          {state.fieldErrors?.budget && (
-            <p className="text-sm text-red-600">{state.fieldErrors.budget[0]}</p>
+          {safeState.fieldErrors?.budget && (
+            <p className="text-sm text-red-600">
+              {safeState.fieldErrors.budget[0]}
+            </p>
           )}
         </div>
       </section>
@@ -401,9 +443,9 @@ export function RequirementForm({
           maxLength={MAX_SKILL_TAG_LENGTH}
           initialItems={skillItems}
         />
-        {state.fieldErrors?.customSkills && (
+        {safeState.fieldErrors?.customSkills && (
           <p className="text-sm text-red-600">
-            {state.fieldErrors.customSkills[0]}
+            {safeState.fieldErrors.customSkills[0]}
           </p>
         )}
 
@@ -420,9 +462,9 @@ export function RequirementForm({
           maxLength={MAX_SERVICE_TAG_LENGTH}
           initialItems={serviceItems}
         />
-        {state.fieldErrors?.customServices && (
+        {safeState.fieldErrors?.customServices && (
           <p className="text-sm text-red-600">
-            {state.fieldErrors.customServices[0]}
+            {safeState.fieldErrors.customServices[0]}
           </p>
         )}
       </section>
@@ -430,21 +472,40 @@ export function RequirementForm({
       <div className="flex flex-wrap gap-3">
         {isDraft && (
           <>
-            <Button type="submit" name="publish" value="false" disabled={pending}>
+            <Button
+              type="submit"
+              disabled={pending}
+              onClick={() => {
+                if (publishIntentRef.current) {
+                  publishIntentRef.current.value = "false";
+                }
+              }}
+            >
               {pending ? "Saving…" : "Save draft"}
             </Button>
             <Button
               type="submit"
-              name="publish"
-              value="true"
               disabled={pending}
+              onClick={() => {
+                if (publishIntentRef.current) {
+                  publishIntentRef.current.value = "true";
+                }
+              }}
             >
               {pending ? "Publishing…" : "Publish task"}
             </Button>
           </>
         )}
         {!isDraft && (
-          <Button type="submit" name="publish" value="false" disabled={pending}>
+          <Button
+            type="submit"
+            disabled={pending}
+            onClick={() => {
+              if (publishIntentRef.current) {
+                publishIntentRef.current.value = "false";
+              }
+            }}
+          >
             {pending ? "Saving…" : "Save changes"}
           </Button>
         )}
