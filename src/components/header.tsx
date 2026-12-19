@@ -93,13 +93,13 @@ export function Header({ initialSignedIn }: HeaderProps) {
 
   return (
     <header className="sticky top-0 z-50 border-b border-border/60 bg-surface">
-      <div className="mx-auto flex min-h-16 max-w-6xl items-stretch justify-between gap-4 px-4 py-2 sm:px-5 lg:min-h-[4.25rem]">
+      <div className="mx-auto flex min-h-16 max-w-6xl items-stretch justify-between gap-4 px-4 py-2 sm:px-5 xl:min-h-[4.25rem]">
         <BrandMark className="shrink-0 self-center" />
 
-        {/* Desktop nav from lg up — too many links for md widths without wrapping. */}
-        <div className="hidden min-w-0 items-stretch gap-4 lg:flex xl:gap-6">
+        {/* Inline nav only from xl up — 5–6 labels do not fit cleanly below that. */}
+        <div className="hidden min-w-0 flex-nowrap items-stretch gap-5 xl:flex">
           <nav
-            className="flex min-w-0 flex-nowrap items-stretch gap-4 xl:gap-5"
+            className="flex min-w-0 flex-nowrap items-stretch gap-5"
             aria-label="Primary"
           >
             {links.map((link) => {
@@ -111,7 +111,7 @@ export function Header({ initialSignedIn }: HeaderProps) {
                   href={link.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "-mb-px flex shrink-0 items-center whitespace-nowrap border-b-2 text-[0.875rem] tracking-[-0.01em] transition-colors xl:text-[0.9375rem]",
+                    "-mb-px flex shrink-0 items-center whitespace-nowrap border-b-2 text-[0.9375rem] tracking-[-0.01em] transition-colors",
                     active
                       ? "border-ink font-semibold text-on-surface"
                       : "border-transparent font-medium text-on-surface-variant hover:text-on-surface",
@@ -134,9 +134,9 @@ export function Header({ initialSignedIn }: HeaderProps) {
               )}
             </div>
           ) : (
-            <div className="flex shrink-0 items-center gap-1.5 self-center xl:gap-2">
+            <div className="flex shrink-0 items-center gap-2 self-center">
               <SignInButton mode="modal" fallbackRedirectUrl="/dashboard">
-                <Button size="sm" variant="ghost" className="text-[0.875rem]">
+                <Button size="sm" variant="ghost" className="text-[0.9375rem]">
                   Sign in
                 </Button>
               </SignInButton>
@@ -144,7 +144,7 @@ export function Header({ initialSignedIn }: HeaderProps) {
                 size="sm"
                 variant="ink"
                 asChild
-                className="rounded-lg text-[0.875rem]"
+                className="rounded-lg text-[0.9375rem]"
               >
                 <Link href="/sign-up">Sign up</Link>
               </Button>
@@ -152,7 +152,7 @@ export function Header({ initialSignedIn }: HeaderProps) {
           )}
         </div>
 
-        <div className="flex items-center gap-3 lg:hidden">
+        <div className="flex items-center gap-3 xl:hidden">
           {signedIn &&
             (isLoaded ? (
               <UserButton />
@@ -175,7 +175,7 @@ export function Header({ initialSignedIn }: HeaderProps) {
 
       <div
         className={cn(
-          "border-t border-border/60 bg-surface lg:hidden",
+          "border-t border-border/60 bg-surface xl:hidden",
           open ? "block" : "hidden",
         )}
       >
