@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SignUpButton } from "@clerk/nextjs";
+import { auth } from "@clerk/nextjs/server";
 import type { Metadata } from "next";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,7 +29,10 @@ const features = [
   "Direct introductions — you agree terms yourselves",
 ];
 
-export default function CreateAProfilePage() {
+export default async function CreateAProfilePage() {
+  const { userId } = await auth();
+  const signedIn = Boolean(userId);
+
   return (
     <>
       <PageHero innerClassName="max-w-3xl py-12 text-center md:py-16">
@@ -48,9 +52,9 @@ export default function CreateAProfilePage() {
           <CardHeader className="space-y-2 pb-2 text-center">
             <CardTitle className="text-2xl">Get started</CardTitle>
             <CardDescription className="text-base">
-              Sign up to create your profile. You&apos;ll choose Individual or
-              Company as the first step. Here&apos;s what you&apos;ll have
-              access to:
+              {signedIn
+                ? "Continue in your dashboard to choose Individual or Company and create your profile. Here\u2019s what you\u2019ll have access to:"
+                : "Sign up to create your profile. You\u2019ll choose Individual or Company as the first step. Here\u2019s what you\u2019ll have access to:"}
             </CardDescription>
           </CardHeader>
 
@@ -66,23 +70,36 @@ export default function CreateAProfilePage() {
               ))}
             </ul>
 
-            <SignUpButton
-              mode="redirect"
-              fallbackRedirectUrl="/dashboard?intent=offer"
-            >
-              <Button className="w-full" size="lg">
-                Sign up and create your profile
+            {signedIn ? (
+              <Button className="w-full" size="lg" asChild>
+                <Link href="/dashboard?intent=offer">
+                  Continue to create your profile
+                </Link>
               </Button>
-            </SignUpButton>
+            ) : (
+              <SignUpButton
+                mode="redirect"
+                fallbackRedirectUrl="/dashboard?intent=offer"
+              >
+                <Button className="w-full" size="lg">
+                  Sign up and create your profile
+                </Button>
+              </SignUpButton>
+            )}
           </CardContent>
         </Card>
 
-        <p className="mt-8 text-center text-sm text-muted">
-          Already have an account?{" "}
-          <Link href="/sign-in" className="font-medium text-primary hover:underline">
-            Sign in
-          </Link>
-        </p>
+        {!signedIn && (
+          <p className="mt-8 text-center text-sm text-muted">
+            Already have an account?{" "}
+            <Link
+              href="/sign-in?redirect_url=%2Fdashboard%3Fintent%3Doffer"
+              className="font-medium text-primary hover:underline"
+            >
+              Sign in
+            </Link>
+          </p>
+        )}
       </div>
     </>
   );

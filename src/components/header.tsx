@@ -15,16 +15,7 @@ const baseNavLinks = [
   { href: "/search", label: "Find AI Experts" },
   { href: "/tasks", label: "AI Tasks" },
   { href: "/tasks/new", label: "Post a Task" },
-];
-
-const loggedOutLinks = [
-  ...baseNavLinks,
   { href: "/create-a-profile", label: "Create a Profile" },
-];
-
-const loggedInLinks = [
-  ...baseNavLinks,
-  { href: "/dashboard", label: "Dashboard" },
 ];
 
 function isPostTaskPath(pathname: string) {
@@ -69,6 +60,13 @@ function isNavActive(href: string, pathname: string): boolean {
     );
   }
 
+  if (href === "/create-a-profile") {
+    return (
+      pathname === "/create-a-profile" ||
+      pathname.startsWith("/create-a-profile/")
+    );
+  }
+
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -88,8 +86,11 @@ export function Header({ initialSignedIn }: HeaderProps) {
 
   // Prefer live Clerk state once ready; until then use SSR so first paint matches final nav.
   const signedIn = isLoaded ? !!isSignedIn : initialSignedIn;
-  const links = signedIn ? loggedInLinks : loggedOutLinks;
-  const authLink = links[links.length - 1]!;
+  // Create a Profile stays visible for everyone. Dashboard is signed-in only.
+  const links = signedIn
+    ? [...baseNavLinks, { href: "/dashboard", label: "Dashboard" }]
+    : baseNavLinks;
+  const trailingLink = links[links.length - 1]!;
 
   return (
     <header className="sticky top-0 z-50 border-b border-border/60 bg-surface">
@@ -108,7 +109,7 @@ export function Header({ initialSignedIn }: HeaderProps) {
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "-mb-px flex items-center border-b-2 text-[0.9375rem] tracking-[-0.01em] transition-colors md:text-base",
-                    link === authLink && "min-w-[9.5rem]",
+                    link === trailingLink && "min-w-[9.5rem]",
                     active
                       ? "border-ink font-semibold text-on-surface"
                       : "border-transparent font-medium text-on-surface-variant hover:text-on-surface",
